@@ -16,20 +16,60 @@ export default function PaymentSuccess() {
     product_code?: string
     status?: string
   }>({})
+  const [verificationStatus, setVerificationStatus] = useState<
+    'idle' | 'loading' | 'verified' | 'failed' | 'error'
+  >('idle')
 
   useEffect(() => {
-    if (router.isReady) {
-      setPaymentData({
-        total_amount: router.query.total_amount as string,
-        amount: router.query.amount as string,
-        ref_id: router.query.ref_id as string,
-        refId: router.query.refId as string,
-        transaction_uuid: router.query.transaction_uuid as string,
-        oid: router.query.oid as string,
-        product_code: router.query.product_code as string,
-        status: router.query.status as string,
-      })
+    if (!router.isReady) return
+
+    // eSewa v2 redirects with a single base64-encoded `data` param.
+    // Fall back to plain query params for older/manual flows.
+    let fields: Record<string, string> = {}
+    if (typeof router.query.data === 'string') {
+      try {
+        fields = JSON.parse(atob(router.query.data))
+      } catch {
+        // ponytail: malformed data → treat as no fields, UI shows nothing to verify
+      }
     }
+    const pick = (k: string): string | undefined =>
+      fields[k] ??
+      (typeof router.query[k] === 'string'
+        ? (router.query[k] as string)
+        : undefined)
+
+    const total_amount = pick('total_amount')
+    const transaction_uuid = pick('transaction_uuid')
+    const product_code = pick('product_code')
+
+    setPaymentData({
+      total_amount,
+      amount: pick('amount'),
+      ref_id: pick('ref_id'),
+      refId: pick('refId'),
+      transaction_uuid,
+      oid: pick('oid'),
+      product_code,
+      status: pick('status'),
+    })
+
+    if (!total_amount || !transaction_uuid || !product_code) return
+
+    setVerificationStatus('loading')
+
+    fetch('/api/verify-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ total_amount, transaction_uuid, product_code }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        setVerificationStatus(data.verified ? 'verified' : 'failed')
+      })
+      .catch(() => {
+        setVerificationStatus('error')
+      })
   }, [router.isReady, router.query])
 
   return (
@@ -45,7 +85,26 @@ export default function PaymentSuccess() {
           <p className={styles.message}>
             Your payment has been processed successfully.
           </p>
-          
+
+          {verificationStatus === 'loading' && (
+            <p className={styles.message}>Verifying payment with eSewa...</p>
+          )}
+          {verificationStatus === 'verified' && (
+            <p style={{ color: '#10b981', fontWeight: 600 }}>
+              ✓ Payment verified by eSewa
+            </p>
+          )}
+          {verificationStatus === 'failed' && (
+            <p style={{ color: '#ef4444', fontWeight: 600 }}>
+              ⚠ Warning: eSewa could not confirm this payment
+            </p>
+          )}
+          {verificationStatus === 'error' && (
+            <p style={{ color: '#f59e0b', fontWeight: 600 }}>
+              ⚠ Could not reach eSewa to verify payment
+            </p>
+          )}
+
           <div className={styles.details}>
             <h2 className={styles.detailsTitle}>Payment Details</h2>
             {(paymentData.total_amount || paymentData.amount) && (
