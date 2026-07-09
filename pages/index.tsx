@@ -17,10 +17,12 @@ export default function Home() {
           <p className={styles.description}>Select a gateway to continue</p>
 
           <div className={styles.form}>
-            <Link href="/esewa" className={styles.button}>
+            <Link href="/esewa" className={`${styles.button} ${styles.buttonEsewa}`}>
+              <span className={styles.mark}>e</span>
               Pay with eSewa
             </Link>
-            <Link href="/khalti" className={styles.button}>
+            <Link href="/khalti" className={`${styles.button} ${styles.buttonKhalti}`}>
+              <span className={styles.mark}>K</span>
               Pay with Khalti
             </Link>
           </div>

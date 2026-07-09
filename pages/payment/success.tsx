@@ -42,17 +42,45 @@ export default function PaymentSuccess() {
     const total_amount = pick('total_amount')
     const transaction_uuid = pick('transaction_uuid')
     const product_code = pick('product_code')
+    const pidx = pick('pidx')
 
+    // Khalti returns amount in paisa; show NPR
+    const khaltiAmount = pick('amount')
     setPaymentData({
       total_amount,
-      amount: pick('amount'),
-      ref_id: pick('ref_id'),
+      amount: pidx && khaltiAmount ? String(Number(khaltiAmount) / 100) : khaltiAmount,
+      ref_id: pick('ref_id') ?? pick('transaction_id'),
       refId: pick('refId'),
-      transaction_uuid,
-      oid: pick('oid'),
+      transaction_uuid: transaction_uuid ?? pidx,
+      oid: pick('oid') ?? pick('purchase_order_id'),
       product_code,
       status: pick('status'),
     })
+
+    // Khalti flow: verify via lookup (pidx). Trust lookup, not the query status.
+    if (pidx) {
+      setVerificationStatus('loading')
+      fetch('/api/khalti-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pidx }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.verified) {
+            setVerificationStatus('verified')
+          } else {
+            // Khalti reuses return_url for cancel/expiry/failure too —
+            // only "Completed" is a real payment, everything else is a failure.
+            const status = data.status ?? pick('status') ?? 'Failed'
+            router.replace(
+              `/payment/failure?status=${encodeURIComponent(status)}&pidx=${pidx}`
+            )
+          }
+        })
+        .catch(() => setVerificationStatus('error'))
+      return
+    }
 
     if (!total_amount || !transaction_uuid || !product_code) return
 
@@ -87,21 +115,21 @@ export default function PaymentSuccess() {
           </p>
 
           {verificationStatus === 'loading' && (
-            <p className={styles.message}>Verifying payment with eSewa...</p>
+            <p className={styles.message}>Verifying payment…</p>
           )}
           {verificationStatus === 'verified' && (
             <p style={{ color: '#10b981', fontWeight: 600 }}>
-              ✓ Payment verified by eSewa
+              ✓ Payment verified
             </p>
           )}
           {verificationStatus === 'failed' && (
             <p style={{ color: '#ef4444', fontWeight: 600 }}>
-              ⚠ Warning: eSewa could not confirm this payment
+              ⚠ Warning: payment could not be confirmed
             </p>
           )}
           {verificationStatus === 'error' && (
             <p style={{ color: '#f59e0b', fontWeight: 600 }}>
-              ⚠ Could not reach eSewa to verify payment
+              ⚠ Could not reach gateway to verify payment
             </p>
           )}
 

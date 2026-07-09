@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
 import styles from '../styles/Home.module.css'
 
 export default function Esewa() {
@@ -99,6 +100,8 @@ export default function Esewa() {
       </Head>
       <main className={styles.main}>
         <div className={styles.container}>
+          <Link href="/" className={styles.back}>← Back</Link>
+          <div className={`${styles.brandBadge} ${styles.brandBadgeEsewa}`}>e</div>
           <h1 className={styles.title}>eSewa Payment Gateway Demo</h1>
           <p className={styles.description}>
             Enter the payment amount to proceed with eSewa payment
@@ -123,7 +126,7 @@ export default function Esewa() {
               />
             </div>
             
-            <button type="submit" className={styles.button}>
+            <button type="submit" className={`${styles.button} ${styles.buttonEsewa}`}>
               Pay with eSewa
             </button>
           </form>
