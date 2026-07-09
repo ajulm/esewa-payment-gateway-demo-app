@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import styles from '../styles/Home.module.css'
+import { BASE_URL, ESEWA_MERCHANT_CODE, ESEWA_SANDBOX_URL } from '@/constants'
 
 export default function Esewa() {
   const [amount, setAmount] = useState<string>('')
@@ -23,11 +24,9 @@ export default function Esewa() {
     setProductId(transactionUuid)
     
     // eSewa API parameters according to documentation
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
-    const productCode = process.env.NEXT_PUBLIC_ESEWA_MERCHANT_CODE || 'EPAYTEST'
-    const esewaUrl =
-      process.env.NEXT_PUBLIC_ESEWA_SANDBOX_URL ||
-      'https://rc-epay.esewa.com.np/api/epay/main/v2/form'
+    const baseUrl = BASE_URL
+    const productCode = ESEWA_MERCHANT_CODE
+    const esewaUrl = ESEWA_SANDBOX_URL
     
     // Calculate amounts (for demo: tax_amount = 0, service charge = 0, delivery charge = 0)
     const taxAmount = '0'

@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { KHALTI_API_BASE, KHALTI_SECRET_KEY } from '@/constants'
 
-const KHALTI_BASE =
-  process.env.KHALTI_API_BASE || 'https://dev.khalti.com/api/v2'
+const KHALTI_BASE = KHALTI_API_BASE
 
 export default async function handler(
   req: NextApiRequest,
@@ -11,10 +11,7 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const secretKey = process.env.KHALTI_SECRET_KEY
-  if (!secretKey) {
-    return res.status(500).json({ error: 'KHALTI_SECRET_KEY not configured' })
-  }
+  const secretKey = KHALTI_SECRET_KEY
 
   const { pidx } = req.body
   if (!pidx) {

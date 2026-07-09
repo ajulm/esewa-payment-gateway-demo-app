@@ -1,15 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import CryptoJS from 'crypto-js'
+import { ESEWA_SECRET_KEY } from '@/constants'
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const secretKey = process.env.ESEWA_SECRET_KEY
-  if (!secretKey) {
-    return res.status(500).json({ error: 'Server misconfiguration: ESEWA_SECRET_KEY is not set' })
-  }
+  const secretKey = ESEWA_SECRET_KEY
 
   const { message } = req.body
 
